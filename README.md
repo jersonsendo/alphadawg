@@ -59,12 +59,21 @@ Go to [http://localhost:8080](http://localhost:8080).
 
 ## Optional: run from VS Code
 
-If your local JDK/Maven paths match [\.vscode/tasks.json](.vscode/tasks.json), you can use:
+On Linux/macOS, ensure Java 25 and Maven are on `PATH`. On Windows, update the machine-specific paths in [\.vscode/tasks.json](.vscode/tasks.json) if needed. Then use:
 
 1. **Terminal → Run Task… → Run Vet Clinic Full Stack (Java 25)** — builds the frontend and starts Spring Boot.
 2. Open [http://localhost:8080](http://localhost:8080).
 
-> Note: the included task uses machine-specific paths for Java/Maven. If it fails, update those paths in `.vscode/tasks.json` or use the manual commands above.
+### Use Windows XAMPP from a Codespace
+
+The Codespace task connects to MariaDB on `127.0.0.1:3307`. If XAMPP is running on your Windows computer, open PowerShell there, find the Codespace name, then start a reverse SSH tunnel:
+
+```powershell
+gh codespace list
+gh codespace ssh --codespace YOUR_CODESPACE_NAME -- -R 3307:127.0.0.1:3306
+```
+
+Keep that PowerShell session open, then run **Run Vet Clinic Full Stack (Java 25)** in the Codespace. The tunnel forwards the database port over SSH and binds the Codespace side to loopback; do not expose MySQL port 3306 publicly. If your XAMPP MySQL has a password, provide it as `DB_PASSWORD` in the Codespace environment.
 
 ## Optional: frontend development mode (hot reload)
 

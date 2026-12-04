@@ -17,15 +17,25 @@
         {
             "label": "Run Vet Clinic Full Stack (Java 25)",
             "type": "shell",
-            "command": "${userHome}\\.maven\\apache-maven-3.9.15\\bin\\mvn.cmd",
+            "command": "mvn",
             "args": [
                 "spring-boot:run"
             ],
             "dependsOn": "Build Vet Clinic Frontend",
-            "options": {
-                "env": {
-                    "JAVA_HOME": "${userHome}\\.jdk\\jdk-25\\jdk-25.0.4.1+1",
-                    "PATH": "${userHome}\\.jdk\\jdk-25\\jdk-25.0.4.1+1\\bin;${userHome}\\.maven\\apache-maven-3.9.15\\bin;${env:Path}"
+            "linux": {
+                "options": {
+                    "env": {
+                        "DB_URL": "jdbc:mariadb://127.0.0.1:3307/vetclinic?createDatabaseIfNotExist=true"
+                    }
+                }
+            },
+            "windows": {
+                "command": "${userHome}\\.maven\\apache-maven-3.9.15\\bin\\mvn.cmd",
+                "options": {
+                    "env": {
+                        "JAVA_HOME": "${userHome}\\.jdk\\jdk-25\\jdk-25.0.4.1+1",
+                        "PATH": "${userHome}\\.jdk\\jdk-25\\jdk-25.0.4.1+1\\bin;${userHome}\\.maven\\apache-maven-3.9.15\\bin;${env:Path}"
+                    }
                 }
             },
             "problemMatcher": [],
