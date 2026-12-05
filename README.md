@@ -66,14 +66,13 @@ On Linux/macOS, ensure Java 25 and Maven are on `PATH`. On Windows, update the m
 
 ### Use Windows XAMPP from a Codespace
 
-The Codespace task connects to MariaDB on `127.0.0.1:3307`. If XAMPP is running on your Windows computer, open PowerShell there, find the Codespace name, then start a reverse SSH tunnel:
+The Codespace task connects to MariaDB on `127.0.0.1:3307`. If XAMPP is running on your Windows computer, open PowerShell there, stop any older tunnel with `Ctrl+C`, then start a reverse SSH tunnel:
 
 ```powershell
-gh codespace list
-gh codespace ssh --codespace YOUR_CODESPACE_NAME -- -R 3307:127.0.0.1:3306
+gh codespace ssh --codespace YOUR_CODESPACE_NAME -- -N -R "3307:[::1]:3306"
 ```
 
-Keep that PowerShell session open, then run **Run Vet Clinic Full Stack (Java 25)** in the Codespace. The tunnel forwards the database port over SSH and binds the Codespace side to loopback; do not expose MySQL port 3306 publicly. If your XAMPP MySQL has a password, provide it as `DB_PASSWORD` in the Codespace environment.
+The `::1` destination avoids a VS Code listener that can occupy `127.0.0.1:3306` on Windows and intercept the tunnel. Keep that PowerShell session open, then run **Run Vet Clinic Full Stack (Java 25)** in the Codespace. The tunnel forwards the database port over SSH and binds the Codespace side to loopback; do not expose MySQL port 3306 publicly. If your XAMPP MySQL has a password, provide it as `DB_PASSWORD` in the Codespace environment.
 
 ## Optional: frontend development mode (hot reload)
 

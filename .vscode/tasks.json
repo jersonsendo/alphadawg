@@ -53,6 +53,14 @@
             ],
             "problemMatcher": [],
             "inAgents": true
+        },
+        {
+            "type": "npm",
+            "script": "dev",
+            "path": "frontend",
+            "problemMatcher": [],
+            "label": "npm: dev - frontend",
+            "detail": "vite --host 127.0.0.1"
         }
     ]
 }
