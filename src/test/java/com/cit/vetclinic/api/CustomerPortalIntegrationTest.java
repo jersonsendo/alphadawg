@@ -64,6 +64,20 @@ class CustomerPortalIntegrationTest {
     private ObjectMapper objectMapper;
 
     @Test
+    void customerRegistrationIsClosedUntilClinicAdministratorIsSetUp() throws Exception {
+        mockMvc.perform(post("/api/auth/customer/register")
+                        .with(CsrfTestSupport.csrfToken(mockMvc))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"email":"new-owner@example.com","displayName":"New Owner",
+                                 "password":"CustomerPass123"}
+                                """))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value(
+                        "Customer registration is unavailable until the clinic administrator account is set up."));
+    }
+
+    @Test
     void customerRegistrationAutoLinksExistingOwnerAndEnforcesPortalSeparation() throws Exception {
         String customerEmail = "owner-" + UUID.randomUUID() + "@example.com";
         Owner existingOwner = owners.save(new Owner("Elena Cruz", customerEmail, "09171234567", "Cebu City"));
@@ -216,6 +230,11 @@ class CustomerPortalIntegrationTest {
 
     @Test
     void newCustomerCanRegisterOwnPetAndBookAppointmentWithHtmlDateTimeFormat() throws Exception {
+        ClinicUser admin = new ClinicUser("admin-" + UUID.randomUUID() + "@example.com",
+                "Clinic Admin", passwordEncoder.encode("AdminPass123"));
+        admin.setRole(ClinicUser.Role.ADMIN);
+        users.save(admin);
+
         String email = "new-customer-" + UUID.randomUUID() + "@example.com";
         MvcResult registration = mockMvc.perform(post("/api/auth/customer/register")
                         .with(CsrfTestSupport.csrfToken(mockMvc))

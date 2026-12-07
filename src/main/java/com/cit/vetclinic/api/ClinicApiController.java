@@ -16,7 +16,9 @@ import com.cit.vetclinic.repository.OwnerRepository;
 import com.cit.vetclinic.repository.PaymentRepository;
 import com.cit.vetclinic.repository.PetRepository;
 import com.cit.vetclinic.service.AppointmentSchedulingService;
+import com.cit.vetclinic.service.AuditTrailService;
 import jakarta.validation.Valid;
+import jakarta.servlet.http.HttpServletRequest;
 import org.springframework.data.domain.Sort;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
@@ -43,6 +45,7 @@ import static com.cit.vetclinic.api.ApiModels.*;
 @PreAuthorize("hasAnyRole('ADMIN', 'STAFF')")
 public class ClinicApiController {
     private static final DateTimeFormatter RECEIPT_DATE = DateTimeFormatter.ofPattern("yyyyMMddHHmmss");
+    private static final BigDecimal MAX_PAYMENT_AMOUNT = new BigDecimal("99999999.99");
 
     private final PetRepository pets;
     private final AppointmentRepository appointments;
@@ -253,7 +256,7 @@ public class ClinicApiController {
     @PostMapping("/inventory/{id}/adjustment")
     @Transactional
     public InventoryProductResponse adjustStock(@PathVariable Long id,
-            @Valid @RequestBody StockAdjustmentRequest request) {
+            @Valid @RequestBody StockAdjustmentRequest request, HttpServletRequest servletRequest) {
         ClinicProduct product = products.lockById(id).orElseThrow(
                 () -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Inventory item not found."));
         int adjustment = request.adjustment();
@@ -265,7 +268,11 @@ public class ClinicApiController {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Stock adjustment would create an invalid quantity.");
         }
         product.setQuantityOnHand((int) updatedQuantity);
-        return InventoryProductResponse.from(products.save(product));
+        InventoryProductResponse response = InventoryProductResponse.from(products.save(product));
+        String details = "Stock adjustment " + (adjustment > 0 ? "+" : "") + adjustment
+                + (request.reason() == null || request.reason().isBlank() ? "" : ": " + request.reason().trim());
+        servletRequest.setAttribute(AuditTrailService.REQUEST_DETAILS_ATTRIBUTE, details);
+        return response;
     }
 
     @PostMapping("/appointments")
@@ -384,6 +391,10 @@ public class ClinicApiController {
                     ? payment.getItems().get(0).getDescription()
                     : "Invoice (" + payment.getItems().size() + " items)");
         }
+        if (total.compareTo(MAX_PAYMENT_AMOUNT) > 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Invoice total exceeds the supported maximum of 99999999.99.");
+        }
         payment.setAmount(total.setScale(2, RoundingMode.HALF_UP));
         payment.setStatus(Payment.Status.UNPAID);
         return PaymentResponse.from(payments.save(payment));
@@ -497,6 +508,10 @@ public class ClinicApiController {
         }
         BigDecimal lineTotal = unitPrice.multiply(BigDecimal.valueOf(request.quantity()))
                 .setScale(2, RoundingMode.HALF_UP);
+        if (lineTotal.compareTo(MAX_PAYMENT_AMOUNT) > 0) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST,
+                    "Invoice item total exceeds the supported maximum of 99999999.99.");
+        }
         PaymentLine item = new PaymentLine(description, request.quantity(), unitPrice, lineTotal);
         item.setProduct(product);
         return item;

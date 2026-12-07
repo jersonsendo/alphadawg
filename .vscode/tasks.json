@@ -29,15 +29,6 @@
                     }
                 }
             },
-            "windows": {
-                "command": "${userHome}\\.maven\\apache-maven-3.9.15\\bin\\mvn.cmd",
-                "options": {
-                    "env": {
-                        "JAVA_HOME": "${userHome}\\.jdk\\jdk-25\\jdk-25.0.4.1+1",
-                        "PATH": "${userHome}\\.jdk\\jdk-25\\jdk-25.0.4.1+1\\bin;${userHome}\\.maven\\apache-maven-3.9.15\\bin;${env:Path}"
-                    }
-                }
-            },
             "problemMatcher": [],
             "inAgents": true
         },

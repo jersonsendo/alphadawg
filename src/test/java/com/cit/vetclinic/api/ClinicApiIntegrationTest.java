@@ -214,6 +214,35 @@ class ClinicApiIntegrationTest {
     }
 
     @Test
+    void invoiceLineAndTotalMustFitDatabasePrecision() throws Exception {
+        String csrf = """
+                {"petId":1,"items":[
+                  {"description":"Service","quantity":2,"unitPrice":99999999.99}
+                ]}
+                """;
+        mockMvc.perform(post("/api/payments")
+                        .with(CsrfTestSupport.csrfToken(mockMvc))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(csrf))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(
+                        "Invoice item total exceeds the supported maximum of 99999999.99."));
+
+        mockMvc.perform(post("/api/payments")
+                        .with(CsrfTestSupport.csrfToken(mockMvc))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"petId":1,"items":[
+                                  {"description":"Service A","quantity":1,"unitPrice":60000000},
+                                  {"description":"Service B","quantity":1,"unitPrice":60000000}
+                                ]}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value(
+                        "Invoice total exceeds the supported maximum of 99999999.99."));
+    }
+
+    @Test
     @Transactional
     void itemizedInvoiceUsesCatalogPriceAndDeductsStockOnlyOnceWhenPaid() throws Exception {
         String sku = "TEST-" + java.util.UUID.randomUUID();
@@ -384,6 +413,39 @@ class ClinicApiIntegrationTest {
     void auditTrailIsRestrictedToAdministrators() throws Exception {
         mockMvc.perform(get("/api/audit"))
                 .andExpect(status().isForbidden());
+    }
+
+    @Test
+    @WithMockUser(roles = "ADMIN")
+    void stockAdjustmentReasonIsRecordedInTheAuditTrail() throws Exception {
+        String sku = "AUDIT-" + java.util.UUID.randomUUID();
+        String productResponse = mockMvc.perform(post("/api/inventory")
+                        .with(CsrfTestSupport.csrfToken(mockMvc))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"sku":"%s","name":"Audit test item","quantityOnHand":5,
+                                 "reorderLevel":1,"unitPrice":10.00}
+                                """.formatted(sku)))
+                .andExpect(status().isCreated())
+                .andReturn()
+                .getResponse()
+                .getContentAsString();
+        long productId = objectMapper.readTree(productResponse).get("id").asLong();
+
+        mockMvc.perform(post("/api/inventory/" + productId + "/adjustment")
+                        .with(CsrfTestSupport.csrfToken(mockMvc))
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"adjustment":-1,"reason":"Damaged stock"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.quantityOnHand").value(4));
+
+        mockMvc.perform(get("/api/audit"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].requestPath").value(
+                        "/api/inventory/" + productId + "/adjustment"))
+                .andExpect(jsonPath("$[0].details").value("Stock adjustment -1: Damaged stock"));
     }
 
     @Test

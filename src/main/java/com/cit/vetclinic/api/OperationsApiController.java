@@ -93,10 +93,10 @@ public class OperationsApiController {
     }
 
     public record AuditEventResponse(Long id, String actor, String method, String requestPath,
-                                     int responseStatus, java.time.LocalDateTime occurredAt) {
+                                     String details, int responseStatus, java.time.LocalDateTime occurredAt) {
         static AuditEventResponse from(AuditEvent event) {
             return new AuditEventResponse(event.getId(), event.getActor(), event.getMethod(),
-                    event.getRequestPath(), event.getResponseStatus(), event.getOccurredAt());
+                    event.getRequestPath(), event.getDetails(), event.getResponseStatus(), event.getOccurredAt());
         }
     }
 }

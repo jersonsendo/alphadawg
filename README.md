@@ -1,6 +1,6 @@
 # Alpha Dawgs Veterinary Clinic
 
-A veterinary clinic app with a React and TypeScript frontend, a Spring Boot API (Java 25), and MySQL. XAMPP provides the MySQL server for local development.
+A veterinary clinic app with a React frontend written in JavaScript/JSX, a Spring Boot API (Java 25), and MySQL. XAMPP provides the MySQL server for local development.
 
 ## Run in a Codespace with XAMPP on Windows
 
@@ -42,9 +42,9 @@ Wait for Spring Boot to report that it started on port `8080`. A Maven `BUILD SU
 
 ### 4. Open the app
 
-In VS Code, open the **Ports** tab and open port `8080`. To let another person test the app, change port visibility to **Public** and share its HTTPS link. Use test data only; anyone with a public link can reach the app.
+In VS Code, open the **Ports** tab and open port `8080`. To let another person test the app, change port visibility to **Public** and share its HTTPS link. This demo does not verify customer email ownership, and first-admin setup is public until an administrator exists. Use synthetic data only; anyone with a public link can reach the app.
 
-The first account registered in an empty database becomes the administrator. After that, an administrator creates staff accounts from **Account & staff**.
+The first account registered in an empty database becomes the administrator. Customer self-registration is available after the administrator has been set up. The administrator creates staff accounts from **Account & staff**.
 
 ## Run locally on Windows
 
@@ -83,6 +83,7 @@ Open [http://localhost:5173](http://localhost:5173). Vite forwards API requests 
 
 - **Database handshake or connection error:** make sure XAMPP MySQL is running and the PowerShell tunnel is still open. In a Codespace, the task connects to `127.0.0.1:3307`.
 - **Page stays on “Checking your clinic account…”:** the backend cannot complete its database request. Check the backend terminal and tunnel.
+- **Customer signup says “Please log in to continue”:** In phpMyAdmin, select `vetclinic`, open the **SQL** tab, and run the statement in `src/main/resources/db/manual/V8__allow_customer_role.sql`. Restart the app afterward. This updates older databases to allow the CUSTOMER role.
 - **Port 8080 is already in use:** stop the previous Spring Boot run, then start the task again.
 - **Maven says `BUILD SUCCESS`, but the app does not open:** look further up in the output for `APPLICATION FAILED TO START`. Maven can build successfully even when Spring Boot fails during startup.
 

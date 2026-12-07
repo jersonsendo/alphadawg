@@ -112,6 +112,10 @@ public class AuthApiController {
     @Transactional
     public AuthResponse registerCustomer(@Valid @RequestBody CustomerRegisterRequest request,
                                          HttpServletRequest servletRequest, HttpServletResponse servletResponse) {
+        if (users.countByRoleIn(STAFF_ROLES) == 0) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT,
+                    "Customer registration is unavailable until the clinic administrator account is set up.");
+        }
         String email = normalizeEmail(request.email());
         if (users.existsByEmail(email)) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "An account with that email already exists.");

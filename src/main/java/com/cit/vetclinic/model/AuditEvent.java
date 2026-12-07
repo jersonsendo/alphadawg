@@ -26,6 +26,9 @@ public class AuditEvent {
     @Column(nullable = false, length = 300)
     private String requestPath;
 
+    @Column(length = 400)
+    private String details;
+
     @Column(nullable = false)
     private int responseStatus;
 
@@ -35,9 +38,14 @@ public class AuditEvent {
     protected AuditEvent() {}
 
     public AuditEvent(String actor, String method, String requestPath, int responseStatus) {
+        this(actor, method, requestPath, null, responseStatus);
+    }
+
+    public AuditEvent(String actor, String method, String requestPath, String details, int responseStatus) {
         this.actor = actor;
         this.method = method;
         this.requestPath = requestPath;
+        this.details = details;
         this.responseStatus = responseStatus;
     }
 
@@ -60,6 +68,10 @@ public class AuditEvent {
 
     public String getRequestPath() {
         return requestPath;
+    }
+
+    public String getDetails() {
+        return details;
     }
 
     public int getResponseStatus() {

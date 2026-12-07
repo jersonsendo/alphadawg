@@ -38,6 +38,7 @@ public class AuditTrailFilter extends OncePerRequestFilter {
                     ? "anonymous" : authentication.getName();
             auditTrail.record(actor.length() > 254 ? actor.substring(0, 254) : actor,
                     request.getMethod(), path.length() > 300 ? path.substring(0, 300) : path,
+                    (String) request.getAttribute(AuditTrailService.REQUEST_DETAILS_ATTRIBUTE),
                     response.getStatus());
         }
     }

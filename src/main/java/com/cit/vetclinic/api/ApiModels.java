@@ -170,7 +170,7 @@ public final class ApiModels {
     public record PaymentRequest(
             @NotNull Long petId,
             @Size(max = 300) String description,
-            @DecimalMin(value = "0.01") @DecimalMax(value = "9999999999.99") BigDecimal amount,
+            @DecimalMin(value = "0.01") @DecimalMax(value = "99999999.99") BigDecimal amount,
             @Size(max = 100) List<@Valid PaymentItemRequest> items) {}
 
     public record PayRequest(@NotBlank String method) {}

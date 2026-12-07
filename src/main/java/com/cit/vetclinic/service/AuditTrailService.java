@@ -8,6 +8,8 @@ import org.springframework.transaction.annotation.Transactional;
 
 @Service
 public class AuditTrailService {
+    public static final String REQUEST_DETAILS_ATTRIBUTE = AuditTrailService.class.getName() + ".details";
+
     private final AuditEventRepository events;
 
     public AuditTrailService(AuditEventRepository events) {
@@ -15,7 +17,7 @@ public class AuditTrailService {
     }
 
     @Transactional(propagation = Propagation.REQUIRES_NEW)
-    public void record(String actor, String method, String requestPath, int responseStatus) {
-        events.save(new AuditEvent(actor, method, requestPath, responseStatus));
+    public void record(String actor, String method, String requestPath, String details, int responseStatus) {
+        events.save(new AuditEvent(actor, method, requestPath, details, responseStatus));
     }
 }
