@@ -427,6 +427,51 @@ describe("clinic portals and routing", () => {
     expect(screen.getByText("Reorder needed")).toBeInTheDocument();
     expect(screen.getByText("2 / 3")).toBeInTheDocument();
   });
+  it("does not allow staff to confirm an appointment after its scheduled time", async () => {
+    const past = new Date(Date.now() - 60_000);
+    const appointmentTime = `${past.getFullYear()}-${String(past.getMonth() + 1).padStart(2, "0")}-${String(past.getDate()).padStart(2, "0")}T${String(past.getHours()).padStart(2, "0")}:${String(past.getMinutes()).padStart(2, "0")}`;
+    vi.spyOn(globalThis, "fetch").mockImplementation((input) => {
+      const url = String(input);
+      if (url.endsWith("/api/auth/me")) return jsonResponse({
+        authenticated: true,
+        email: "staff@example.com",
+        displayName: "Clinic Staff",
+        role: "STAFF",
+        ownerId: null,
+        passwordChangeRequired: false,
+        registrationAvailable: false
+      });
+      if (url.endsWith("/api/dashboard")) return jsonResponse({
+        petCount: 0,
+        ownerCount: 0,
+        appointmentCount: 1,
+        pendingAppointmentCount: 1,
+        confirmedAppointmentCount: 0,
+        unpaidPaymentCount: 0,
+        outstandingAmount: 0,
+        paidAmount: 0
+      });
+      if (url.endsWith("/api/appointments")) return jsonResponse([{
+        id: 12,
+        petId: 1,
+        petLabel: "Bantay (Maria Santos)",
+        appointmentTime,
+        reason: "Check-up",
+        status: "PENDING",
+        staffId: null,
+        staffName: null,
+        durationMinutes: 30,
+        resource: null
+      }]);
+      if (url.endsWith("/api/pets") || url.endsWith("/api/appointment-staff") || url.endsWith("/api/payments") || url.endsWith("/api/inventory") || url.endsWith("/api/owners") || url.endsWith("/api/notifications")) return jsonResponse([]);
+      throw new Error(`Unexpected request: ${url}`);
+    });
+
+    renderApp("/staff/appointments");
+
+    expect(await screen.findByRole("button", { name: "Confirm appointment" })).toBeDisabled();
+    expect(screen.getByRole("note")).toHaveTextContent("Past appointment");
+  });
   it("shows a generated temporary password after an administrator resets a staff account", async () => {
     document.cookie = "XSRF-TOKEN=test-csrf-token; path=/";
     vi.spyOn(window, "confirm").mockReturnValue(true);

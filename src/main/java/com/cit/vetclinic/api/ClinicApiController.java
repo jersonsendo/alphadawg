@@ -315,6 +315,10 @@ public class ClinicApiController {
         if (appointment.getStatus() == Appointment.Status.CANCELLED) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "Cancelled appointments cannot be confirmed.");
         }
+        if (appointment.getAppointmentTime() == null
+                || !appointment.getAppointmentTime().isAfter(LocalDateTime.now())) {
+            throw new ResponseStatusException(HttpStatus.CONFLICT, "Past appointments cannot be confirmed.");
+        }
         appointment.setStatus(Appointment.Status.CONFIRMED);
         return AppointmentResponse.from(appointments.save(appointment));
     }

@@ -43,6 +43,9 @@ const emptyDashboard = {
   outstandingAmount: 0,
   paidAmount: 0
 };
+function appointmentTimeHasPassed(appointmentTime) {
+  return new Date(appointmentTime).getTime() <= Date.now();
+}
 function StaffPortal({
   user,
   onSignOut
@@ -595,7 +598,14 @@ function StaffPortal({
                 <td>{appointment.reason}</td>
                 <td><StatusBadge status={appointment.status} /></td>
                 <td><div className="action-row">
-                  {appointment.status === "PENDING" && <button className="small-button positive" onClick={() => void perform(() => api.confirmAppointment(appointment.id), "Appointment confirmed.")}>Confirm</button>}
+                  {appointment.status === "PENDING" && <button
+                    className="small-button positive"
+                    disabled={appointmentTimeHasPassed(appointment.appointmentTime)}
+                    title={appointmentTimeHasPassed(appointment.appointmentTime) ? "Past appointments cannot be confirmed." : undefined}
+                    aria-label="Confirm appointment"
+                    onClick={() => void perform(() => api.confirmAppointment(appointment.id), "Appointment confirmed.")}
+                  >Confirm</button>}
+                  {appointment.status === "PENDING" && appointmentTimeHasPassed(appointment.appointmentTime) && <span className="muted" role="note">Past appointment</span>}
                   {appointment.status !== "CANCELLED" && <button className="small-button" onClick={() => {
       setRescheduling(appointment.id);
       setRescheduleTime(appointment.appointmentTime.slice(0, 16));

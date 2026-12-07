@@ -3,6 +3,8 @@ package com.cit.vetclinic.api;
 import com.cit.vetclinic.repository.OwnerRepository;
 import com.cit.vetclinic.repository.PetRepository;
 import com.cit.vetclinic.repository.ClinicUserRepository;
+import com.cit.vetclinic.repository.AppointmentRepository;
+import com.cit.vetclinic.model.Appointment;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import com.cit.vetclinic.model.ClinicUser;
 import org.junit.jupiter.api.Test;
@@ -14,6 +16,9 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.time.LocalDateTime;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
@@ -37,6 +42,9 @@ class ClinicApiIntegrationTest {
 
     @Autowired
     private ClinicUserRepository clinicUsers;
+
+    @Autowired
+    private AppointmentRepository appointments;
 
     @Autowired
     private ObjectMapper objectMapper;
@@ -140,6 +148,24 @@ class ClinicApiIntegrationTest {
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(request))
                 .andExpect(status().isCreated());
+    }
+
+    @Test
+    @Transactional
+    void pastAppointmentCannotBeConfirmed() throws Exception {
+        Appointment appointment = new Appointment();
+        appointment.setPet(pets.findById(1L).orElseThrow());
+        appointment.setAppointmentTime(LocalDateTime.now().minusMinutes(1));
+        appointment.setReason("Past appointment");
+        appointment = appointments.save(appointment);
+        Long appointmentId = appointment.getId();
+
+        mockMvc.perform(patch("/api/appointments/" + appointmentId + "/confirm")
+                        .with(CsrfTestSupport.csrfToken(mockMvc)))
+                .andExpect(status().isConflict())
+                .andExpect(jsonPath("$.message").value("Past appointments cannot be confirmed."));
+
+        assertEquals(Appointment.Status.PENDING, appointments.findById(appointmentId).orElseThrow().getStatus());
     }
 
     @Test
