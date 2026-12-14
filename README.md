@@ -29,7 +29,7 @@ gh auth refresh -h github.com -s codespace
 Find your Codespace name with `gh codespace list`, then start the tunnel. Replace `YOUR_CODESPACE_NAME` with the name shown:
 
 ```powershell
-gh codespace ssh --codespace YOUR_CODESPACE_NAME -- -N -R "3307:[::1]:3306"
+gh codespace ssh --codespace symmetrical-robot-97jwxxgw4j9r3prwg -- -N -R "3307:[::1]:3306"
 ```
 
 Leave this PowerShell window open. The command may appear idle while the tunnel is connected. The `::1` address avoids a Windows VS Code listener that can intercept connections to `127.0.0.1:3306`. Do not expose MySQL port 3306 publicly.
